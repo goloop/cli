@@ -18,7 +18,7 @@ func buildVersion() string {
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
 		return info.Main.Version
 	}
-	return "v1.1.0"
+	return "v1.2.0"
 }
 
 // nameRe is the allowed project-name shape: a lowercase letter followed by
@@ -41,6 +41,27 @@ func validateName(name string) error {
 	}
 	if reserved[name] {
 		return fmt.Errorf("%q is a reserved name", name)
+	}
+	return nil
+}
+
+// validateModule reports whether a --module value can stand in a go.mod file
+// as it is: slash-separated elements of ASCII letters, digits and "-", ".",
+// "_", "~", none of them empty or starting or ending with a dot.
+func validateModule(module string) error {
+	for _, part := range strings.Split(module, "/") {
+		ok := part != "" && !strings.HasPrefix(part, ".") && !strings.HasSuffix(part, ".")
+		for _, r := range part {
+			switch {
+			case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+			case r == '-', r == '.', r == '_', r == '~':
+			default:
+				ok = false
+			}
+		}
+		if !ok {
+			return fmt.Errorf("invalid --module %q: use a path such as example.com/team/service", module)
+		}
 	}
 	return nil
 }

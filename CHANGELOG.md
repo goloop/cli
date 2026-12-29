@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-29
+
+Check the names of files and directories, not only their text.
+
+Check a symbolic link by its name and target without following it, and no longer stall on a named pipe in the tree.
+
+Scan files about twice as fast with a reused line buffer.
+
+Validate `--module`, use the current app release and set a read-header timeout in new services.
+
 ## [1.1.0] - 2026-11-26
 
 Read check rules from a project file.

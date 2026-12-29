@@ -46,7 +46,7 @@ Without `--force`, an existing target directory is left untouched.
 goloop check --deny-file rules.txt .
 ```
 
-List forbidden substrings in a text file, one per line. Pass its path with `--deny-file` or set `GOLOOP_DENY_FILE`. Matching ignores case. The scan skips the rule file and the directories `.git`, `node_modules`, `vendor`, and `dist`. Use `--all` to include binary files. Exit status 0 means clean, 1 indicates a match or read error, and 2 indicates a usage error.
+List forbidden substrings in a text file, one per line. Pass its path with `--deny-file` or set `GOLOOP_DENY_FILE`. Matching ignores case and covers the text of every file and the name of every file and directory, so a forbidden name is a match even when the file is clean. The scan skips the rule file and the directories `.git`, `node_modules`, `vendor`, and `dist`. A symbolic link is checked by its name and its target path and is not followed; pipes, sockets and devices are checked by name only. Use `--all` to include binary files. Exit status 0 means clean, 1 indicates a match or read error, and 2 indicates a usage error.
 
 ## doctor
 
@@ -90,4 +90,4 @@ Report directory traversal errors instead of marking an unreadable path as clean
 
 ## Usage notes
 
-The service template uses app v1.0.1. The --force flag overwrites the files supplied by the template and leaves unrelated files in the target directory.
+The service template uses app v1.0.2 and sets a read-header timeout on its HTTP server. `--module` takes slash-separated elements of ASCII letters, digits and `-`, `.`, `_`, `~`; anything else is refused before a file is written. The --force flag overwrites the files supplied by the template and leaves unrelated files in the target directory.

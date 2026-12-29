@@ -17,7 +17,7 @@ var serviceFiles = map[string]string{
 
 go 1.24
 
-require github.com/goloop/app v1.0.1
+require github.com/goloop/app v1.0.2
 `,
 	"main.go": `package main
 
@@ -52,7 +52,11 @@ func run() error {
 	if addr == "" {
 		addr = ":8080"
 	}
-	a.Use(app.HTTPServer("http", &http.Server{Addr: addr, Handler: mux}))
+	a.Use(app.HTTPServer("http", &http.Server{
+		Addr:              addr,
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}))
 
 	return a.Run(context.Background())
 }
@@ -139,6 +143,10 @@ func cmdNew(args []string) int {
 	}
 	if module == "" {
 		module = "github.com/example/" + name
+	}
+	if err := validateModule(module); err != nil {
+		fmt.Fprintf(os.Stderr, "new: %v\n", err)
+		return 2
 	}
 
 	target := name

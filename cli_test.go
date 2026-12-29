@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -197,19 +198,22 @@ func TestParseGoModForms(t *testing.T) {
 
 func TestCheckFailsClosedOnUnreadable(t *testing.T) {
 	dir := t.TempDir()
-	// A broken symlink cannot be opened; the scanner must report it as
-	// unscannable rather than skip it, so a trace cannot hide behind an open
-	// error.
-	link := filepath.Join(dir, "broken.go")
-	if err := os.Symlink(filepath.Join(dir, "does-not-exist"), link); err != nil {
-		t.Skipf("symlinks unavailable: %v", err)
+	// A file that cannot be opened must be reported as unscannable rather
+	// than skipped, so a trace cannot hide behind an open error.
+	locked := filepath.Join(dir, "locked.go")
+	if err := os.WriteFile(locked, []byte("draft-only\n"), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := os.Open(locked); err == nil {
+		f.Close()
+		t.Skip("file permissions are not enforced here")
 	}
 	findings, err := scanMarkers(dir, false, []string{"draft-only"}, "")
 	if err != nil {
 		t.Fatalf("scan: %v", err)
 	}
-	if len(findings) == 0 {
-		t.Fatal("unreadable entry should be reported as unscannable")
+	if len(findings) != 1 || !strings.HasPrefix(findings[0].Marker, "unscannable") {
+		t.Fatalf("unreadable entry should be reported as unscannable: %+v", findings)
 	}
 }
 
