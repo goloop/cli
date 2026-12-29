@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-29
+
+Pass over the rule file of `check` however its path is spelled. Reached through a link to the root, it was checked against itself.
+
+Refuse a `--module` path with an element the go command rejects: a Windows device name such as CON, or a short file name such as NAME~1.
+
+Build the tests on Windows again.
+
 ## [1.2.0] - 2026-12-29
 
 Check the names of files and directories, not only their text.

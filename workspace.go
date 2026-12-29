@@ -47,10 +47,14 @@ func validateName(name string) error {
 
 // validateModule reports whether a --module value can stand in a go.mod file
 // as it is: slash-separated elements of ASCII letters, digits and "-", ".",
-// "_", "~", none of them empty or starting or ending with a dot.
+// "_", "~", none of them empty or starting or ending with a dot. An element
+// the go command refuses for every platform's sake is refused here too, before
+// anything is written: a device name of Windows such as CON or NUL, with or
+// without an extension, and a short file name such as NAME~1.
 func validateModule(module string) error {
 	for _, part := range strings.Split(module, "/") {
-		ok := part != "" && !strings.HasPrefix(part, ".") && !strings.HasSuffix(part, ".")
+		ok := part != "" && !strings.HasPrefix(part, ".") && !strings.HasSuffix(part, ".") &&
+			!windowsDevice(part) && !windowsShortName(part)
 		for _, r := range part {
 			switch {
 			case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
@@ -64,6 +68,36 @@ func validateModule(module string) error {
 		}
 	}
 	return nil
+}
+
+// windowsDevice reports whether a path element names a device on Windows,
+// whatever its extension.
+func windowsDevice(part string) bool {
+	base, _, _ := strings.Cut(part, ".")
+	switch base = strings.ToUpper(base); base {
+	case "CON", "PRN", "AUX", "NUL":
+		return true
+	}
+	if len(base) == 4 && (strings.HasPrefix(base, "COM") || strings.HasPrefix(base, "LPT")) {
+		return base[3] >= '1' && base[3] <= '9'
+	}
+	return false
+}
+
+// windowsShortName reports whether a path element, less its extension, ends
+// with a tilde and digits, the form Windows gives a shortened file name.
+func windowsShortName(part string) bool {
+	base, _, _ := strings.Cut(part, ".")
+	i := strings.LastIndexByte(base, '~')
+	if i < 0 || i == len(base)-1 {
+		return false
+	}
+	for _, r := range base[i+1:] {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // validateDir reports whether a --dir value is safe to scaffold into. The

@@ -62,6 +62,12 @@ func scanMarkers(root string, scanAll bool, markers []string, ruleFile string) (
 			root = resolved
 		}
 	}
+	// The rule file is told by what it is, not by how its path is spelled:
+	// the same file can be reached through a link or a relative path.
+	var rules os.FileInfo
+	if ruleFile != "" {
+		rules, _ = os.Stat(ruleFile)
+	}
 	needles := make([][]byte, len(markers))
 	for i, m := range markers {
 		needles[i] = []byte(m)
@@ -83,12 +89,8 @@ func scanMarkers(root string, scanAll bool, markers []string, ruleFile string) (
 		if d.IsDir() && skipDirs[d.Name()] {
 			return filepath.SkipDir
 		}
-		if ruleFile != "" && !d.IsDir() {
-			abs, err := filepath.Abs(path)
-			if err != nil {
-				return err
-			}
-			if abs == ruleFile {
+		if rules != nil && d.Type().IsRegular() {
+			if info, err := d.Info(); err == nil && os.SameFile(info, rules) {
 				return nil
 			}
 		}

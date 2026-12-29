@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 )
@@ -67,9 +66,7 @@ func TestScanMarkersSpecialEntries(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := syscall.Mkfifo(filepath.Join(root, "pipe"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	makePipe(t, filepath.Join(root, "pipe"))
 	type result struct {
 		findings []Finding
 		err      error
@@ -147,6 +144,56 @@ func BenchmarkScanFile(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		if _, err := scanFile(path, false, markers, needles); err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+// The rule file is passed over however its path is spelled.
+func TestRuleFileReachedThroughLink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs symbolic links")
+	}
+	base := t.TempDir()
+	root, via := filepath.Join(base, "root"), filepath.Join(base, "via")
+	write(t, filepath.Join(root, "rules.txt"), "forbidden\n")
+	write(t, filepath.Join(root, "sub", "a.txt"), "clean\n")
+	if err := os.Symlink("root", via); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range [][2]string{
+		{root, filepath.Join(root, "rules.txt")},
+		{via, filepath.Join(via, "rules.txt")},
+		{root, filepath.Join(via, "rules.txt")},
+		{via, filepath.Join(root, "sub", "..", "rules.txt")},
+	} {
+		findings, err := scanMarkers(c[0], false, []string{"forbidden"}, c[1])
+		if err != nil || len(findings) != 0 {
+			t.Errorf("root %s, rules %s: %+v, %v", c[0], c[1], findings, err)
+		}
+	}
+	// A copy of the rules is not the rule file.
+	write(t, filepath.Join(root, "copy.txt"), "forbidden\n")
+	findings, err := scanMarkers(via, false, []string{"forbidden"}, filepath.Join(via, "rules.txt"))
+	if err != nil || len(findings) != 1 {
+		t.Errorf("copy: %+v, %v", findings, err)
+	}
+}
+
+func TestValidateModuleRefusesWindowsNames(t *testing.T) {
+	for _, bad := range []string{
+		"example.com/CON", "example.com/con", "nul", "example.com/aux.go/x", "example.com/com1",
+		"example.com/LPT9.txt", "example.com/prn/api", "example.com/name~1", "example.com/a~12.b",
+	} {
+		if validateModule(bad) == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+	for _, good := range []string{
+		"alpha", "example.com/team/service", "example.com/console", "example.com/com10",
+		"example.com/com0", "example.com/a~b", "example.com/null", "example.com/~1x",
+	} {
+		if err := validateModule(good); err != nil {
+			t.Errorf("%q refused: %v", good, err)
 		}
 	}
 }
