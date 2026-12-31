@@ -90,4 +90,4 @@ Report directory traversal errors instead of marking an unreadable path as clean
 
 ## Usage notes
 
-The service template uses app v1.0.2 and sets a read-header timeout on its HTTP server. `--module` takes slash-separated elements of ASCII letters, digits and `-`, `.`, `_`, `~`; anything else is refused before a file is written. The --force flag overwrites the files supplied by the template and leaves unrelated files in the target directory.
+The service template uses app v1.0.4 and sets a read-header timeout on its HTTP server. `--module` takes slash-separated elements of ASCII letters, digits and `-`, `.`, `_`, `~`; anything else is refused before a file is written. The --force flag overwrites the files supplied by the template and leaves unrelated files in the target directory.
